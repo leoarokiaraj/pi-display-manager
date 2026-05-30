@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pi Display Manager</title>
+    <link rel="stylesheet" href="/frontend/style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div class="header-top">
+          <h1>🖼️ Pi Display Manager</h1>
+          <div class="header-controls">
+            <button id="play-btn" class="btn btn-primary btn-sm" disabled>
+              ▶️ Play
+            </button>
+            <button id="stop-btn" class="btn btn-danger btn-sm" disabled>
+              ⏹️ Stop
+            </button>
+          </div>
+          <div class="header-actions">
+            <span id="user-info" class="user-info"></span>
+            <button id="logout-btn" class="btn btn-secondary btn-sm" title="Logout">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="status-bar">
+          <div class="status-item">
+            <span class="status-label">Status:</span>
+            <span id="status" class="badge">Stopped</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Playlist:</span>
+            <span id="active-playlist" class="status-value">None</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Images:</span>
+            <span id="image-count" class="status-value">0</span>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <!-- Playlists Section -->
+        <section class="playlists-section">
+          <div class="section-header">
+            <h2>Playlists</h2>
+            <button id="new-playlist-btn" class="btn btn-success">
+              + New Playlist
+            </button>
+          </div>
+
+          <div id="playlists-container" class="playlists-grid">
+            <!-- Playlists will be loaded here -->
+          </div>
+        </section>
+
+        <!-- Images Section -->
+        <section
+          class="images-section"
+          id="images-section"
+          style="display: none"
+        >
+          <div class="section-header">
+            <h2>Content in <span id="selected-playlist-name"></span></h2>
+            <div class="section-controls">
+              <button
+                id="upload-image-btn"
+                class="btn btn-primary"
+                style="display: none"
+              >
+                📤 Upload Images
+              </button>
+              <button
+                id="download-video-trigger-btn"
+                class="btn btn-primary"
+                style="display: none; margin-left: 8px;"
+              >
+                📥 Download Video
+              </button>
+              <button id="close-images-btn" class="btn btn-secondary">
+                Close
+              </button>
+            </div>
+          </div>
+          
+          <p class="help-text" id="video-upload-note" style="display: none; margin-top: 8px; color: var(--warning-color);">
+            ⚠️ Upload only 1080p videos. Higher resolutions will be downscaled to 1080p during playback.
+          </p>
+
+          <!-- Download Progress Section -->
+          <div
+            id="playlist-download-status"
+            style="display: none"
+            class="download-status"
+          >
+            <div class="status-message"></div>
+            <div class="progress-container">
+              <div class="progress-bar" id="playlist-progress-bar"></div>
+            </div>
+            <div class="progress-details" id="playlist-progress-details"></div>
+          </div>
+
+          <div id="images-container" class="images-grid">
+            <!-- Images/Videos will be loaded here -->
+          </div>
+
+          <input
+            type="file"
+            id="file-input"
+            accept="image/*,video/*"
+            multiple
+            style="display: none"
+          />
+        </section>
+
+        <!-- Idle Screen Section -->
+        <section class="idle-screen-section">
+          <div class="section-header">
+            <h2>🖥️ Idle Screen</h2>
+          </div>
+          <p class="help-text">
+            Shown on the display when no playlist is playing. The clock updates
+            every minute.
+          </p>
+
+          <div class="idle-form">
+            <!-- Enable toggle -->
+            <div class="idle-row">
+              <label class="idle-label">Enable idle screen</label>
+              <label class="toggle-switch">
+                <input type="checkbox" id="idle-enabled" />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+
+            <!-- Background image -->
+            <div class="idle-row column">
+              <label class="idle-label">Background image</label>
+              <div id="idle-upload-zone" class="idle-upload-zone">
+                <div
+                  id="idle-preview-wrap"
+                  style="display: none; margin-bottom: 10px"
+                >
+                  <img id="idle-preview-img" class="idle-preview-img" />
+                </div>
+                <div id="idle-upload-hint">
+                  <div style="font-size: 28px">🖼️</div>
+                  <strong>Click to upload background image</strong>
+                  <p class="help-text" style="margin: 4px 0 0">
+                    JPG, PNG, WEBP recommended
+                  </p>
+                </div>
+                <input
+                  type="file"
+                  id="idle-file-input"
+                  accept=".jpg,.jpeg,.png,.webp,.bmp"
+                  style="display: none"
+                />
+              </div>
+            </div>
+
+            <!-- Custom text -->
+            <div class="idle-row column">
+              <label class="idle-label" for="idle-custom-text"
+                >Custom text (shown bottom-left)</label
+              >
+              <input
+                type="text"
+                id="idle-custom-text"
+                class="input-field"
+                placeholder="e.g. Reception • Floor 2"
+                maxlength="80"
+              />
+            </div>
+
+            <div class="idle-row" style="margin-top: 8px">
+              <span
+                id="idle-save-status"
+                class="help-text"
+                style="margin-left: 12px"
+              ></span>
+            <div class="idle-row" style="margin-top:8px; gap:10px;">
+              <button id="idle-save-btn" class="btn btn-primary">Save &amp; Apply</button>
+              <span id="idle-save-status" class="help-text" style="margin-left:4px;"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Scheduler Section -->
+        <section class="schedules-section">
+          <div class="section-header">
+            <h2>Scheduler</h2>
+            <button id="new-schedule-btn" class="btn btn-primary">+ New Schedule</button>
+          </div>
+          <p class="help-text">
+            Automatically start playlists at scheduled times.
+          </p>
+          <div id="schedules-container" class="schedules-list">
+            <div class="empty-state">No schedules yet. Click "+ New Schedule" to add one.</div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Modal for New Playlist -->
+      <div id="playlist-modal" class="modal">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h3>Create New Playlist</h3>
+            <span class="close">&times;</span>
+          </div>
+          <div class="modal-body">
+            <label for="playlist-name">Playlist Name:</label>
+            <input
+              type="text"
+              id="playlist-name"
+              placeholder="Enter playlist name"
+              class="input-field"
+            />
+
+            <label for="playlist-type">Playlist Type:</label>
+            <select id="playlist-type" class="input-field">
+              <option value="image">Image Playlist</option>
+              <option value="video">Video Playlist</option>
+              <option value="pdf">PDF Playlist</option>
+              <option value="ppt">PowerPoint Playlist</option>
+            </select>
+
+            <label for="playlist-delay" id="playlist-delay-label">Slide Delay (seconds):</label>
+            <input
+              type="number"
+              id="playlist-delay"
+              placeholder="5"
+              value="5"
+              min="1"
+              max="60"
+              class="input-field"
+            />
+          </div>
+          <div class="modal-footer">
+            <button id="cancel-playlist-btn" class="btn btn-secondary">
+              Cancel
+            </button>
+            <button id="create-playlist-btn" class="btn btn-success">
+              Create
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal for Edit Playlist -->
+      <div id="edit-playlist-modal" class="modal">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h3>Edit Playlist Settings</h3>
+            <span class="close">&times;</span>
+          </div>
+          <div class="modal-body">
+            <label for="edit-playlist-name">Playlist Name:</label>
+            <input
+              type="text"
+              id="edit-playlist-name"
+              placeholder="Enter playlist name"
+              class="input-field"
+            />
+
+            <label for="edit-playlist-delay">Slide Delay (seconds):</label>
+            <input
+              type="number"
+              id="edit-playlist-delay"
+              placeholder="5"
+              min="1"
+              max="60"
+              class="input-field"
+            />
+            <small style="color: #888; display: block; margin-top: 4px;">
+              Delay between slides (1-60 seconds)
+            </small>
+          </div>
+          <div class="modal-footer">
+            <button id="cancel-edit-playlist-btn" class="btn btn-secondary">
+              Cancel
+            </button>
+            <button id="save-edit-playlist-btn" class="btn btn-success">
+              Save Changes
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal for Schedule -->
+      <div id="schedule-modal" class="modal">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h3 id="schedule-modal-title">New Schedule</h3>
+            <span class="close-schedule">&times;</span>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="schedule-id" />
+            <label for="schedule-name">Name:</label>
+            <input
+              type="text"
+              id="schedule-name"
+              class="input-field"
+              placeholder="e.g. Morning News"
+            />
+            <label for="schedule-playlist">Playlist:</label>
+            <select id="schedule-playlist" class="input-field"></select>
+
+            <label for="schedule-type">Repeat:</label>
+            <select
+              id="schedule-type"
+              class="input-field"
+              onchange="ScheduleManager._showTypeFields(this.value)"
+            >
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly (pick days)</option>
+              <option value="once">Once (specific date)</option>
+            </select>
+
+            <!-- Day checkboxes — shown for weekly -->
+            <div id="schedule-days-wrap" style="display:none">
+              <label>Days:</label>
+              <div class="day-picker">
+                <label class="day-btn"><input type="checkbox" name="sched-day" value="1" /> Mon</label>
+                <label class="day-btn"><input type="checkbox" name="sched-day" value="2" /> Tue</label>
+                <label class="day-btn"><input type="checkbox" name="sched-day" value="3" /> Wed</label>
+                <label class="day-btn"><input type="checkbox" name="sched-day" value="4" /> Thu</label>
+                <label class="day-btn"><input type="checkbox" name="sched-day" value="5" /> Fri</label>
+                <label class="day-btn"><input type="checkbox" name="sched-day" value="6" /> Sat</label>
+                <label class="day-btn"><input type="checkbox" name="sched-day" value="0" /> Sun</label>
+              </div>
+            </div>
+
+            <!-- Date picker — shown for once -->
+            <div id="schedule-date-wrap" style="display:none">
+              <label for="schedule-date">Date:</label>
+              <input type="date" id="schedule-date" class="input-field" />
+            </div>
+
+            <label for="schedule-time">Time:</label>
+            <input type="time" id="schedule-time" class="input-field" value="08:00" />
+
+            <div class="idle-row" style="margin-top:8px;">
+              <label class="idle-label">Enabled</label>
+              <label class="toggle-switch">
+                <input type="checkbox" id="schedule-enabled" checked />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button id="cancel-schedule-btn" class="btn btn-secondary">Cancel</button>
+            <button id="create-schedule-btn" class="btn btn-primary">Save</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal for Video Download -->
+      <div id="video-modal" class="modal">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h3>Download Video from YouTube</h3>
+            <span class="close-video">&times;</span>
+          </div>
+          <div class="modal-body">
+            <label for="video-url">YouTube URL:</label>
+            <input
+              type="text"
+              id="video-url"
+              placeholder="https://www.youtube.com/watch?v=..."
+              class="input-field"
+            />
+            <p class="help-text">
+              Only YouTube URLs are supported. Video will be downloaded in 1080p
+              quality.
+            </p>
+            <div
+              id="download-status"
+              style="display: none"
+              class="download-status"
+            >
+              <div class="status-message"></div>
+              <div class="progress-container">
+                <div class="progress-bar" id="download-progress-bar"></div>
+              </div>
+              <div class="progress-details" id="progress-details"></div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button id="cancel-video-btn" class="btn btn-secondary">
+              Cancel
+            </button>
+            <button id="download-video-btn" class="btn btn-primary">
+              Download
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay" style="display: none">
+      <div class="spinner"></div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <footer>
+      <p>Pi Display Manager v2.0 | Raspberry Pi Slideshow Manager</p>
+    </footer>
+
+    <!-- Authentication (must load first) -->
+    <script src="/frontend/scripts/auth.js"></script>
+
+    <!-- Core modules -->
+    <script src="/frontend/scripts/config.js"></script>
+    <script src="/frontend/scripts/dom.js"></script>
+    <script src="/frontend/scripts/state.js"></script>
+    <script src="/frontend/scripts/ui.js"></script>
+    <script src="/frontend/scripts/api.js"></script>
+
+    <!-- Manager modules -->
+    <script src="/frontend/scripts/managers/status.js"></script>
+    <script src="/frontend/scripts/managers/content.js"></script>
+    <script src="/frontend/scripts/managers/playlist.js"></script>
+    <script src="/frontend/scripts/managers/image.js"></script>
+    <script src="/frontend/scripts/managers/video.js"></script>
+    <script src="/frontend/scripts/managers/pdf.js"></script>
+    <script src="/frontend/scripts/managers/ppt.js"></script>
+    <script src="/frontend/scripts/managers/playback.js"></script>
+    <script src="/frontend/scripts/managers/idle.js"></script>
+    <script src="/frontend/scripts/managers/schedule.js"></script>
+
+    <!-- Event handlers and initialization -->
+    <script src="/frontend/scripts/events.js"></script>
+    <script src="/frontend/scripts/app.js"></script>
+  </body>
+</html>
